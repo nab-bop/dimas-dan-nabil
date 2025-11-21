@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Walk & Win - Neon Edition</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        :root {
+            --neon-primary: #00ffff;
+            --neon-secondary: #ff00ff;
+            --neon-accent: #ffff00;
+            --neon-success: #00ff00;
+            --neon-danger: #ff0080;
+            --neon-warning: #ff8000;
+            --dark-bg: #0a0a0a;
+            --card-bg: rgba(20, 20, 40, 0.8);
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(0, 255, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(255, 255, 0, 0.05) 0%, transparent 50%);
+        }
+
+        /* Neon Loading Screen */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--dark-bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-screen.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .neon-loader {
+            width: 120px;
+            height: 120px;
+            position: relative;
+        }
+
+        .neon-loader::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 3px solid transparent;
+            border-top: 3px solid var(--neon-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        .neon-loader::after {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 3px solid transparent;
+            border-bottom: 3px solid var(--neon-secondary);
+            border-radius: 50%;
+            animation: spin 1.5s linear infinite reverse;
+            box-shadow: 0 0 20px var(--neon-secondary);
+        }
+
+        .loading-text {
+            margin-top: 30px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--neon-primary);
+            text-shadow: 0 0 10px var(--neon-primary);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Landing Page Styles */
+        .landing-page {
+            display: block;
+            min-height: 100vh;
+        }
+
+        .app-page {
+            display: none;
+            min-height: 100vh;
+            background: var(--dark-bg);
+        }
+
+        /* Neon Navbar */
+        .navbar {
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 15px 0;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-brand {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            font-size: 1.8rem;
+            color: var(--neon-primary) !important;
+            text-shadow: 0 0 20px var(--neon-primary);
+            display: flex;
+            align-items: center;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-brand:hover {
+            transform: translateY(-2px);
+            text-shadow: 0 0 30px var(--neon-primary);
+        }
+
+        .navbar-brand i {
+            margin-right: 10px;
+            font-size: 2rem;
+            animation: neonGlow 2s infinite alternate;
+        }
+
+        @keyframes neonGlow {
+            from { filter: drop-shadow(0 0 5px var(--neon-primary)); }
+            to { filter: drop-shadow(0 0 20px var(--neon-primary)) drop-shadow(0 0 40px var(--neon-secondary)); }
+        }
+
+        .nav-link {
+            font-weight: 600;
+            color: var(--text-primary) !important;
+            margin: 0 15px;
+            transition: all 0.3s ease;
+            position: relative;
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-link::before {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--neon-primary), var(--neon-secondary));
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--neon-primary);
+        }
+
+        .nav-link:hover::before {
+            width: 100%;
+        }
+
+        .nav-link:hover {
+            color: var(--neon-primary) !important;
+            text-shadow: 0 0 10px var(--neon-primary);
+        }
+
+        /* Hero Section with Neon Effects */
+        .hero-section {
+            padding: 150px 0 100px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1) 0%, rgba(255, 0, 255, 0.1) 100%);
+        }
+
+        .hero-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--neon-primary);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--neon-primary);
+            animation: float 15s infinite linear;
+        }
+
+        @keyframes float {
+            from {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            to {
+                transform: translateY(-100vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+
+        .hero-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 4rem;
+            font-weight: 900;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            animation: neonFlicker 3s infinite alternate;
+        }
+
+        @keyframes neonFlicker {
+            0%, 100% {
+                text-shadow: 
+                    0 0 10px var(--neon-primary),
+                    0 0 20px var(--neon-primary),
+                    0 0 30px var(--neon-primary),
+                    0 0 40px var(--neon-secondary);
+            }
+            50% {
+                text-shadow: 
+                    0 0 5px var(--neon-primary),
+                    0 0 10px var(--neon-primary),
+                    0 0 15px var(--neon-primary),
+                    0 0 20px var(--neon-secondary);
+            }
+        }
+
+        .hero-subtitle {
+            font-size: 1.4rem;
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            letter-spacing: 1px;
+        }
+
+        .neon-btn {
+            padding: 15px 40px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border: 2px solid var(--neon-primary);
+            background: transparent;
+            color: var(--neon-primary);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px;
+        }
+
+        .neon-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--neon-primary), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .neon-btn:hover::before {
+            left: 100%;
+        }
+
+        .neon-btn:hover {
+            background: var(--neon-primary);
+            color: var(--dark-bg);
+            box-shadow: 
+                0 0 20px var(--neon-primary),
+                inset 0 0 20px rgba(0, 255, 255, 0.3);
+            transform: translateY(-3px);
+        }
+
+        .neon-btn i {
+            margin-right: 10px;
+        }
+
+        /* App Container */
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            min-height: 100vh;
+            position: relative;
+            border-left: 1px solid rgba(0, 255, 255, 0.3);
+            border-right: 1px solid rgba(0, 255, 255, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        /* App Header */
+        .app-header {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.2) 0%, rgba(255, 0, 255, 0.2) 100%);
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            object-fit: cover;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+
+        .user-avatar:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.8);
+        }
+
+        .user-details h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        .user-level {
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--dark-bg);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        /* Step Counter with Neon Effects */
+        .step-counter {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1) 0%, rgba(255, 0, 255, 0.1) 100%);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 25px;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .step-counter::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 255, 255, 0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        .step-count {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            margin: 15px 0;
+            color: var(--neon-primary);
+            text-shadow: 0 0 20px var(--neon-primary);
+            animation: pulse 2s infinite;
+        }
+
+        .step-goal {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+        }
+
+        .progress-bar-container {
+            background: rgba(255, 255, 255, 0.1);
+            height: 12px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 25px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-primary), var(--neon-secondary));
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 15px var(--neon-primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(100%); }
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-neon {
+            background: transparent;
+            border: 2px solid var(--neon-primary);
+            color: var(--neon-primary);
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .btn-neon:hover {
+            background: var(--neon-primary);
+            color: var(--dark-bg);
+            box-shadow: 0 0 20px var(--neon-primary);
+            transform: translateY(-3px);
+        }
+
+        .btn-neon.active {
+            background: var(--neon-primary);
+            color: var(--dark-bg);
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        /* 3D Avatar Section */
+        .avatar-section {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .avatar-3d-container {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 25px;
+            perspective: 1000px;
+            position: relative;
+        }
+
+        .avatar-3d {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: rotate3d 10s infinite linear;
+            cursor: grab;
+        }
+
+        .avatar-3d:active {
+            cursor: grabbing;
+        }
+
+        @keyframes rotate3d {
+            from { transform: rotateY(0deg); }
+            to { transform: rotateY(360deg); }
+        }
+
+        .avatar-face {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border: 2px solid var(--neon-primary);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1));
+            backdrop-filter: blur(10px);
+        }
+
+        .avatar-face.front {
+            transform: translateZ(100px);
+            box-shadow: 0 0 30px var(--neon-primary);
+        }
+
+        .avatar-face.back {
+            transform: rotateY(180deg) translateZ(100px);
+            box-shadow: 0 0 30px var(--neon-secondary);
+        }
+
+        .avatar-face.left {
+            transform: rotateY(-90deg) translateZ(100px);
+            box-shadow: 0 0 30px var(--neon-accent);
+        }
+
+        .avatar-face.right {
+            transform: rotateY(90deg) translateZ(100px);
+            box-shadow: 0 0 30px var(--neon-success);
+        }
+
+        .avatar-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .upload-btn {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .upload-btn input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .upload-label {
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            color: var(--dark-bg);
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .upload-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        /* GPS Map Section */
+        .gps-section {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .section-title-neon {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--neon-primary);
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px var(--neon-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #map {
+            height: 300px;
+            border-radius: 15px;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .gps-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1));
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--neon-primary);
+            text-shadow: 0 0 10px var(--neon-primary);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* Invite Friends Section */
+        .invite-section {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .invite-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .invite-input {
+            flex: 1;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .invite-input:focus {
+            outline: none;
+            border-color: var(--neon-primary);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+        }
+
+        .invite-btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            border: none;
+            border-radius: 10px;
+            color: var(--dark-bg);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .invite-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        .invite-options {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .invite-option {
+            flex: 1;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1));
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .invite-option:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        .invite-option i {
+            font-size: 2rem;
+            color: var(--neon-primary);
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .invite-option span {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Gacha Section with Neon Effects */
+        .gacha-section {
+            background: linear-gradient(135deg, rgba(255, 255, 0, 0.1), rgba(255, 128, 0, 0.1));
+            border: 1px solid rgba(255, 255, 0, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .gacha-available {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin: 15px 0;
+            color: var(--neon-accent);
+            text-shadow: 0 0 20px var(--neon-accent);
+        }
+
+        .gacha-machine {
+            width: 140px;
+            height: 140px;
+            margin: 25px auto;
+            background: linear-gradient(135deg, rgba(255, 255, 0, 0.2), rgba(255, 128, 0, 0.2));
+            border: 2px solid var(--neon-accent);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            color: var(--neon-accent);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .gacha-machine:hover {
+            transform: scale(1.1) rotate(5deg);
+            box-shadow: 0 0 30px var(--neon-accent);
+        }
+
+        .gacha-machine.spinning {
+            animation: neonSpin 0.5s ease-in-out;
+        }
+
+        @keyframes neonSpin {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.2); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+
+        .gacha-result {
+            margin-top: 25px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 0, 0.3);
+            border-radius: 15px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        /* Mission Section */
+        .mission-section {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .mission-item {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.05), rgba(255, 0, 255, 0.05));
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .mission-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .mission-item.completed {
+            background: linear-gradient(135deg, rgba(0, 255, 0, 0.2), rgba(0, 255, 0, 0.1));
+            border-color: rgba(0, 255, 0, 0.5);
+        }
+
+        .mission-info h5 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0 0 5px 0;
+        }
+
+        .mission-progress {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .mission-reward {
+            background: linear-gradient(135deg, var(--neon-success), var(--neon-accent));
+            color: var(--dark-bg);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+
+        /* Leaderboard Section */
+        .leaderboard-section {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .leaderboard-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: transparent;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            color: var(--dark-bg);
+            border-color: transparent;
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        .leaderboard-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.05), rgba(255, 0, 255, 0.05));
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            border-radius: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .leaderboard-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .rank-number {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-right: 15px;
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            color: var(--dark-bg);
+            box-shadow: 0 0 15px var(--neon-primary);
+        }
+
+        .rank-number.gold { 
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            box-shadow: 0 0 20px #FFD700;
+        }
+        .rank-number.silver { 
+            background: linear-gradient(135deg, #C0C0C0, #808080);
+            box-shadow: 0 0 20px #C0C0C0;
+        }
+        .rank-number.bronze { 
+            background: linear-gradient(135deg, #CD7F32, #8B4513);
+            box-shadow: 0 0 20px #CD7F32;
+        }
+
+        .leaderboard-user {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .leaderboard-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--dark-bg);
+            font-weight: 600;
+            font-size: 1.2rem;
+            box-shadow: 0 0 15px var(--neon-primary);
+        }
+
+        .leaderboard-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .leaderboard-steps {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            color: var(--neon-primary);
+            text-shadow: 0 0 10px var(--neon-primary);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            background: rgba(10, 10, 10, 0.95);
+            border-top: 1px solid rgba(0, 255, 255, 0.3);
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 8px 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: var(--neon-primary);
+            transform: translateY(-3px);
+        }
+
+        .nav-item i {
+            font-size: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .nav-item.active i {
+            text-shadow: 0 0 15px var(--neon-primary);
+            animation: pulse 2s infinite;
+        }
+
+        .nav-item span {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+            padding-bottom: 15px;
+        }
+
+        .modal-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--neon-primary);
+            text-shadow: 0 0 15px var(--neon-primary);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: var(--neon-danger);
+            transform: rotate(90deg);
+        }
+
+        /* Registration Form */
+        .registration-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--neon-primary);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .form-control::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .btn-submit {
+            padding: 15px;
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            border: none;
+            border-radius: 10px;
+            color: var(--dark-bg);
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: 'Orbitron', sans-serif;
+            margin-top: 10px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 30px var(--neon-primary);
+        }
+
+        /* Features Section */
+        .features-section {
+            padding: 100px 0;
+            position: relative;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        .section-subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--neon-primary), var(--neon-secondary));
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.3);
+        }
+
+        .feature-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            font-size: 2rem;
+            color: var(--dark-bg);
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover .feature-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .feature-icon.gps {
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+
+        .feature-icon.avatar {
+            background: linear-gradient(135deg, var(--neon-secondary), var(--neon-accent));
+            box-shadow: 0 0 20px var(--neon-secondary);
+        }
+
+        .feature-icon.invite {
+            background: linear-gradient(135deg, var(--neon-success), var(--neon-primary));
+            box-shadow: 0 0 20px var(--neon-success);
+        }
+
+        .feature-icon.gacha {
+            background: linear-gradient(135deg, var(--neon-accent), var(--neon-danger));
+            box-shadow: 0 0 20px var(--neon-accent);
+        }
+
+        .feature-icon.mission {
+            background: linear-gradient(135deg, var(--neon-danger), var(--neon-warning));
+            box-shadow: 0 0 20px var(--neon-danger);
+        }
+
+        .feature-icon.leaderboard {
+            background: linear-gradient(135deg, var(--neon-warning), var(--neon-success));
+            box-shadow: 0 0 20px var(--neon-warning);
+        }
+
+        .feature-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 15px;
+        }
+
+        .feature-description {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Notification Toast */
+        .notification-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+            display: none;
+            align-items: center;
+            gap: 15px;
+            z-index: 3000;
+            animation: slideIn 0.3s ease;
+            backdrop-filter: blur(10px);
+            min-width: 300px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification-toast.show {
+            display: flex;
+        }
+
+        .notification-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--dark-bg);
+            font-size: 1.5rem;
+        }
+
+        .notification-icon.success { 
+            background: linear-gradient(135deg, var(--neon-success), var(--neon-accent));
+            box-shadow: 0 0 20px var(--neon-success);
+        }
+        .notification-icon.info { 
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            box-shadow: 0 0 20px var(--neon-primary);
+        }
+        .notification-icon.warning { 
+            background: linear-gradient(135deg, var(--neon-warning), var(--neon-danger));
+            box-shadow: 0 0 20px var(--neon-warning);
+        }
+
+        .notification-content {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .notification-message {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.5rem;
+            }
+            
+            .hero-subtitle {
+                font-size: 1.1rem;
+            }
+            
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .navbar-brand {
+                font-size: 1.3rem;
+            }
+
+            .hero-section {
+                padding: 120px 0 80px;
+            }
+
+            .app-container {
+                max-width: 100%;
+                border: none;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .gps-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--dark-bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, var(--neon-primary), var(--neon-secondary));
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, var(--neon-secondary), var(--neon-primary));
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="neon-loader"></div>
+        <div class="loading-text">WALK & WIN</div>
+    </div>
+
+    <!-- Landing Page -->
+    <div class="landing-page" id="landingPage">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="container">
+                <a class="navbar-brand" href="#home">
+                    <i class="fas fa-walking"></i> WALK & WIN
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="#features">Fitur</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#testimonials">Testimoni</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showRegistrationModal()">Masuk</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <section id="home" class="hero-section">
+            <div class="hero-particles" id="heroParticles"></div>
+            <div class="container">
+                <div class="row align-items-center">
+                    <div class="col-lg-6">
+                        <div class="hero-content">
+                            <h1 class="hero-title">Walk & Win Neon</h1>
+                            <p class="hero-subtitle">Transform your walking journey with cutting-edge GPS tracking, 3D avatars, and neon-powered gamification</p>
+                            <div class="hero-buttons">
+                                <a href="#" class="neon-btn" onclick="showRegistrationModal()">
+                                    <i class="fas fa-rocket"></i> Start Journey
+                                </a>
+                                <a href="#features" class="neon-btn">
+                                    <i class="fas fa-play"></i> Watch Demo
+                                </a>
+                            </div>
+                            <div class="mt-5">
+                                <div class="row text-white">
+                                    <div class="col-4">
+                                        <div class="text-center">
+                                            <div style="font-size: 2rem; font-weight: 700; color: var(--neon-primary);">1M+</div>
+                                            <div>Active Users</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-center">
+                                            <div style="font-size: 2rem; font-weight: 700; color: var(--neon-secondary);">4.9</div>
+                                            <div>App Rating</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-center">
+                                            <div style="font-size: 2rem; font-weight: 700; color: var(--neon-accent);">50+</div>
+                                            <div>Countries</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="hero-image">
+                            <img src="c:\Users\AI-8\Pictures\ChatGPT Image Nov 21, 2025, 03_01_05 PM1.png">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section id="features" class="features-section">
+            <div class="container">
+                <div class="section-header">
+                    <h2 class="section-title">Neon Features</h2>
+                    <p class="section-subtitle">Experience the future of fitness tracking with our cutting-edge features</p>
+                </div>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon gps">
+                            <i class="fas fa-satellite"></i>
+                        </div>
+                        <h3 class="feature-title">Real-Time GPS</h3>
+                        <p class="feature-description">Track your every step with precision GPS technology. View your routes on interactive maps and analyze your walking patterns with detailed statistics.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon avatar">
+                            <i class="fas fa-cube"></i>
+                        </div>
+                        <h3 class="feature-title">3D Avatar System</h3>
+                        <p class="feature-description">Create and customize your unique 3D avatar with thousands of combinations. Watch your avatar come to life with realistic animations and expressions.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon invite">
+                            <i class="fas fa-user-friends"></i>
+                        </div>
+                        <h3 class="feature-title">Social Network</h3>
+                        <p class="feature-description">Connect with friends, join walking groups, and participate in global challenges. Share your achievements and motivate each other.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon gacha">
+                            <i class="fas fa-gift"></i>
+                        </div>
+                        <h3 class="feature-title">Neon Gacha</h3>
+                        <p class="feature-description">Unlock exclusive items and rewards with our electrifying gacha system. Collect rare items and customize your experience.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon mission">
+                            <i class="fas fa-tasks"></i>
+                        </div>
+                        <h3 class="feature-title">Dynamic Missions</h3>
+                        <p class="feature-description">Take on challenging missions that adapt to your fitness level. Earn rewards and unlock new features as you progress.</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon leaderboard">
+                            <i class="fas fa-trophy"></i>
+                        </div>
+                        <h3 class="feature-title">Global Leaderboards</h3>
+                        <p class="feature-description">Compete with walkers worldwide. Climb the ranks, earn recognition, and become a walking legend in our neon-powered universe.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Registration Modal -->
+        <div class="modal" id="registrationModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title">Join the Neon Revolution</h3>
+                    <button class="close-btn" onclick="hideRegistrationModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <form class="registration-form" id="registrationForm">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="fullName" placeholder="Enter your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" placeholder="Choose your username" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" placeholder="your@email.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" placeholder="Create a strong password" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Daily Step Goal</label>
+                        <select class="form-control" id="stepGoal">
+                            <option value="5000">5,000 Steps - Beginner</option>
+                            <option value="10000" selected>10,000 Steps - Intermediate</option>
+                            <option value="15000">15,000 Steps - Advanced</option>
+                            <option value="20000">20,000 Steps - Expert</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-rocket"></i> Start Your Journey
+                    </button>
+                </form>
+                <div class="text-center mt-4">
+                    <p style="color: var(--text-secondary);">Already have an account? <a href="#" onclick="showLoginModal()" style="color: var(--neon-primary);">Sign In</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Page -->
+    <div class="app-page" id="appPage">
+        <div class="app-container">
+            <!-- App Header -->
+            <div class="app-header">
+                <div class="header-content">
+                    <div class="user-info">
+                        <img class="user-avatar" id="userAvatarImg" src="https://picsum.photos/seed/avatar/100/100.jpg" alt="User Avatar" onclick="openAvatarPanel()">
+                        <div class="user-details">
+                            <h4 id="userName">Neon Walker</h4>
+                            <div class="user-level">Level <span id="userLevel">1</span></div>
+                        </div>
+                    </div>
+                    <div>
+                        <i class="fas fa-bell" style="font-size: 1.5rem; cursor: pointer; color: var(--neon-primary);" onclick="showNotifications()"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Step Counter -->
+                <div class="step-counter">
+                    <h3 style="color: var(--text-primary); margin-bottom: 15px;">Today's Steps</h3>
+                    <div class="step-count" id="stepCount">0</div>
+                    <div class="step-goal">Goal: <span id="stepGoalDisplay">10,000</span> steps</div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar-fill" id="progressBar" style="width: 0%"></div>
+                    </div>
+                    <div class="control-buttons">
+                        <button class="btn-neon" id="startBtn" onclick="toggleWalking()">
+                            <i class="fas fa-play"></i> Start
+                        </button>
+                        <button class="btn-neon" onclick="resetSteps()">
+                            <i class="fas fa-redo"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GPS Tracking Section -->
+                <div class="gps-section">
+                    <h3 class="section-title-neon">
+                        <i class="fas fa-satellite"></i> GPS Tracking
+                    </h3>
+                    <div id="map"></div>
+                    <div class="gps-stats">
+                        <div class="stat-card">
+                            <div class="stat-value" id="distanceStat">0.0</div>
+                            <div class="stat-label">Distance (km)</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="speedStat">0.0</div>
+                            <div class="stat-label">Speed (km/h)</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="caloriesStat">0</div>
+                            <div class="stat-label">Calories</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="timeStat">00:00</div>
+                            <div class="stat-label">Time</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Avatar Section -->
+<div class="avatar-section">
+    <h3 class="section-title-neon">
+        <i class="fas fa-cube"></i> Your 3D Avatar
+    </h3>
+
+    <div class="avatar-3d-container">
+        <div class="avatar-3d" id="avatar3d">
+            <!-- Avatar Emoji 3D Style -->
+            <div class="avatar-face front">🙂</div>
+            <div class="avatar-face back">😎</div>
+            <div class="avatar-face left">😁</div>
+            <div class="avatar-face right">🤓</div>
+        </div>
+    </div>
+
+    <div class="avatar-controls">
+        <div class="upload-btn">
+            <input type="file" id="avatarUpload" accept="image/*" onchange="handleAvatarUpload(event)">
+            <label for="avatarUpload" class="upload-label">
+                <i class="fas fa-camera"></i> Upload Photo
+            </label>
+        </div>
+        <button class="btn-neon" onclick="openAvatarPanel()">
+            <i class="fas fa-palette"></i> Customize
+        </button>
+    </div>
+</div>
+
+                <!-- Invite Friends Section -->
+                <div class="invite-section">
+                    <h3 class="section-title-neon">
+                        <i class="fas fa-user-friends"></i> Invite Friends
+                    </h3>
+                    <div class="invite-form">
+                        <input type="email" class="invite-input" id="inviteEmail" placeholder="Enter friend's email">
+                        <button class="invite-btn" onclick="sendInvite()">
+                            <i class="fas fa-paper-plane"></i> Send
+                        </button>
+                    </div>
+                    <div class="invite-options">
+                        <div class="invite-option" onclick="shareViaLink()">
+                            <i class="fas fa-link"></i>
+                            <span>Share Link</span>
+                        </div>
+                        <div class="invite-option" onclick="shareViaQR()">
+                            <i class="fas fa-qrcode"></i>
+                            <span>QR Code</span>
+                        </div>
+                        <div class="invite-option" onclick="shareViaSocial()">
+                            <i class="fas fa-share-alt"></i>
+                            <span>Social</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gacha Section -->
+                <div class="gacha-section">
+                    <h3 style="color: var(--neon-accent); margin-bottom: 15px;">
+                        <i class="fas fa-gift"></i> Neon Gacha Available
+                    </h3>
+                    <div class="gacha-available" id="gachaCount">0</div>
+                    <div class="gacha-machine" id="gachaMachine" onclick="spinGacha()">
+                        <i class="fas fa-dice"></i>
+                    </div>
+                    <div class="gacha-result" id="gachaResult">
+                        Walk 1,000 steps for 1 gacha!
+                    </div>
+                </div>
+
+                <!-- Daily Missions -->
+                <div class="mission-section">
+                    <h3 class="section-title-neon">
+                        <i class="fas fa-tasks"></i> Daily Missions
+                    </h3>
+                    <div id="missionList">
+                        <div class="mission-item" id="mission1">
+                            <div class="mission-info">
+                                <h5>Walk 1,000 Steps</h5>
+                                <div class="mission-progress">Progress: <span id="mission1Progress">0</span>/1,000</div>
+                            </div>
+                            <div class="mission-reward">+50 XP</div>
+                        </div>
+                        <div class="mission-item" id="mission2">
+                            <div class="mission-info">
+                                <h5>Open 3 Gacha</h5>
+                                <div class="mission-progress">Progress: <span id="mission2Progress">0</span>/3</div>
+                            </div>
+                            <div class="mission-reward">+100 XP</div>
+                        </div>
+                        <div class="mission-item" id="mission3">
+                            <div class="mission-info">
+                                <h5>Invite 1 Friend</h5>
+                                <div class="mission-progress">Progress: <span id="mission3Progress">0</span>/1</div>
+                            </div>
+                            <div class="mission-reward">+75 XP</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Leaderboard -->
+                <div class="leaderboard-section">
+                    <h3 class="section-title-neon">
+                        <i class="fas fa-trophy"></i> Leaderboard
+                    </h3>
+                    <div class="leaderboard-tabs">
+                        <button class="tab-btn active" onclick="switchLeaderboard('friends')">Friends</button>
+                        <button class="tab-btn" onclick="switchLeaderboard('global')">Global</button>
+                        <button class="tab-btn" onclick="switchLeaderboard('local')">Local</button>
+                    </div>
+                    <ul class="leaderboard-list" id="leaderboardList">
+                        <!-- Leaderboard items will be generated by JavaScript -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="bottom-nav">
+                <a href="#" class="nav-item active" onclick="switchTab('home')">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchTab('gps')">
+                    <i class="fas fa-map"></i>
+                    <span>GPS</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchTab('avatar')">
+                    <i class="fas fa-cube"></i>
+                    <span>Avatar</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchTab('invite')">
+                    <i class="fas fa-user-friends"></i>
+                    <span>Social</span>
+                </a>
+                <a href="#" class="nav-item" onclick="switchTab('profile')">
+                    <i class="fas fa-user"></i>
+                    <span>Profile</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="notification-toast" id="notificationToast">
+        <div class="notification-icon" id="notificationIcon">
+            <i class="fas fa-check"></i>
+        </div>
+        <div class="notification-content">
+            <div class="notification-title" id="notificationTitle">Success!</div>
+            <div class="notification-message" id="notificationMessage">Action completed successfully</div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS for Maps -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Game State
+        let gameState = {
+            steps: 0,
+            goal: 10000,
+            isWalking: false,
+            level: 1,
+            xp: 0,
+            gachaCount: 0,
+            currentAvatar: '🚶',
+            missions: {
+                mission1: { current: 0, target: 1000, completed: false },
+                mission2: { current: 0, target: 3, completed: false },
+                mission3: { current: 0, target: 1, completed: false }
+            },
+            leaderboardType: 'friends',
+            userName: 'Neon Walker',
+            email: '',
+            distance: 0,
+            speed: 0,
+            calories: 0,
+            time: 0,
+            gpsTracking: false,
+            position: null,
+            path: []
+        };
+
+        // Leaderboard Data
+        const leaderboardData = {
+            friends: [
+                { name: 'You', avatar: '🚶', steps: 0, isUser: true },
+                { name: 'NeonRunner', avatar: '🏃', steps: 12500 },
+                { name: 'CyberWalker', avatar: '🚶', steps: 10200 },
+                { name: 'TechStrider', avatar: '🚶', steps: 8900 },
+                { name: 'DigitalWalker', avatar: '🚶', steps: 7600 }
+            ],
+            global: [
+                { name: 'GlobalChampion', avatar: '🏆', steps: 45200 },
+                { name: 'StepMaster', avatar: '🥇', steps: 38900 },
+                { name: 'You', avatar: '🚶', steps: 0, isUser: true },
+                { name: 'WalkLegend', avatar: '🥈', steps: 32100 },
+                { name: 'FitPro', avatar: '🥉', steps: 28700 }
+            ],
+            local: [
+                { name: 'LocalHero', avatar: '🦸', steps: 18900 },
+                { name: 'You', avatar: '🚶', steps: 0, isUser: true },
+                { name: 'CityWalker', avatar: '🚶', steps: 15400 },
+                { name: 'UrbanStrider', avatar: '🚶', steps: 12300 },
+                { name: 'MetroWalker', avatar: '🚶', steps: 9800 }
+            ]
+        };
+
+        // Gacha Items
+        const gachaItems = [
+            { name: 'Neon Sneakers', type: 'avatar', icon: '👟', rarity: 'common' },
+            { name: 'Holographic Watch', type: 'accessory', icon: '⌚', rarity: 'rare' },
+            { name: 'Cyber Sunglasses', type: 'accessory', icon: '🕶️', rarity: 'epic' },
+            { name: 'LED Jacket', type: 'outfit', icon: '🧥', rarity: 'legendary' },
+            { name: 'Energy Drink', type: 'boost', icon: '⚡', rarity: 'common' },
+            { name: 'Quantum Boots', type: 'avatar', icon: '🥾', rarity: 'epic' },
+            { name: 'Fitness Band', type: 'accessory', icon: '💪', rarity: 'rare' },
+            { name: 'Neon Crown', type: 'accessory', icon: '👑', rarity: 'legendary' }
+        ];
+
+        // Map variables
+        let map;
+        let marker;
+        let pathLine;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadGameState();
+            initializeParticles();
+            initializeMap();
+            updateUI();
+            startStepSimulation();
+            startGPSTracking();
+            showNotification('Welcome to Walk & Win Neon!', 'Your journey begins now. Start walking to earn rewards!', 'info');
+        });
+
+        // Initialize hero particles
+        function initializeParticles() {
+            const particlesContainer = document.getElementById('heroParticles');
+            if (!particlesContainer) return;
+            
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Initialize map
+        function initializeMap() {
+            // Only initialize map if we're on the app page
+            if (document.getElementById('appPage').style.display === 'none') return;
+            
+            // Get user location
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    // Initialize map
+                    map = L.map('map').setView([lat, lng], 15);
+                    
+                    // Add tile layer with neon style
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors'
+                    }).addTo(map);
+                    
+                    // Add user marker
+                    marker = L.marker([lat, lng]).addTo(map);
+                    marker.bindPopup('Your Location').openPopup();
+                    
+                    // Initialize path
+                    pathLine = L.polyline([], {
+                        color: '#00ffff',
+                        weight: 3,
+                        opacity: 0.8,
+                        dashArray: '10, 10'
+                    }).addTo(map);
+                    
+                    gameState.position = { lat, lng };
+                }, function(error) {
+                    console.log('Error getting location:', error);
+                    showNotification('GPS Error', 'Unable to get your location. Some features may be limited.', 'warning');
+                });
+            }
+        }
+
+        // Start GPS tracking
+        function startGPSTracking() {
+            if (!navigator.geolocation) return;
+            
+            const watchId = navigator.geolocation.watchPosition(function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                
+                if (map && marker) {
+                    // Update marker position
+                    marker.setLatLng([lat, lng]);
+                    
+                    // Update path
+                    if (gameState.position) {
+                        gameState.path.push([lat, lng]);
+                        pathLine.setLatLngs(gameState.path);
+                        
+                        // Calculate distance
+                        const distance = calculateDistance(
+                            gameState.position.lat, 
+                            gameState.position.lng, 
+                            lat, 
+                            lng
+                        );
+                        gameState.distance += distance;
+                        
+                        // Update speed (rough calculation)
+                        gameState.speed = (distance * 3.6).toFixed(1); // Convert to km/h
+                        
+                        // Update calories (rough calculation: 50 calories per km)
+                        gameState.calories = Math.floor(gameState.distance * 50);
+                    }
+                    
+                    gameState.position = { lat, lng };
+                    
+                    // Update map view to follow user
+                    map.panTo([lat, lng]);
+                }
+            }, function(error) {
+                console.log('GPS tracking error:', error);
+            }, {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 0
+            });
+            
+            gameState.gpsTracking = true;
+        }
+
+        // Calculate distance between two coordinates
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius of the earth in km
+            const dLat = deg2rad(lat2 - lat1);
+            const dLon = deg2rad(lon2 - lon1);
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            const d = R * c; // Distance in km
+            return d;
+        }
+
+        function deg2rad(deg) {
+            return deg * (Math.PI/180);
+        }
+
+        // Load Game State from LocalStorage
+        function loadGameState() {
+            const saved = localStorage.getItem('walkAndWinState');
+            if (saved) {
+                gameState = JSON.parse(saved);
+            }
+        }
+
+        // Save Game State to LocalStorage
+        function saveGameState() {
+            localStorage.setItem('walkAndWinState', JSON.stringify(gameState));
+        }
+
+        // Update UI
+        function updateUI() {
+            // Update steps
+            document.getElementById('stepCount').textContent = gameState.steps.toLocaleString();
+            document.getElementById('stepGoalDisplay').textContent = gameState.goal.toLocaleString();
+            
+            // Update progress bar
+            const progress = Math.min((gameState.steps / gameState.goal) * 100, 100);
+            document.getElementById('progressBar').style.width = progress + '%';
+            
+            // Update gacha count
+            document.getElementById('gachaCount').textContent = gameState.gachaCount;
+            
+            // Update level
+            document.getElementById('userLevel').textContent = gameState.level;
+            
+            // Update user name
+            document.getElementById('userName').textContent = gameState.userName;
+            
+            // Update GPS stats
+            document.getElementById('distanceStat').textContent = gameState.distance.toFixed(1);
+            document.getElementById('speedStat').textContent = gameState.speed;
+            document.getElementById('caloriesStat').textContent = gameState.calories;
+            
+            // Update time
+            const hours = Math.floor(gameState.time / 3600);
+            const minutes = Math.floor((gameState.time % 3600) / 60);
+            const seconds = gameState.time % 60;
+            document.getElementById('timeStat').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Update missions
+            updateMissions();
+            
+            // Update leaderboard
+            updateLeaderboard();
+            
+            // Save state
+            saveGameState();
+        }
+
+        // Start/Stop Walking
+        function toggleWalking() {
+            gameState.isWalking = !gameState.isWalking;
+            const btn = document.getElementById('startBtn');
+            
+            if (gameState.isWalking) {
+                btn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+                btn.classList.add('active');
+                showNotification('Walking Started', 'Your steps are being counted. Keep going!', 'success');
+            } else {
+                btn.innerHTML = '<i class="fas fa-play"></i> Start';
+                btn.classList.remove('active');
+                showNotification('Walking Paused', 'Your step counter has been paused.', 'info');
+            }
+        }
+
+        // Reset Steps
+        function resetSteps() {
+            if (confirm('Are you sure you want to reset today\'s steps?')) {
+                gameState.steps = 0;
+                gameState.distance = 0;
+                gameState.calories = 0;
+                gameState.time = 0;
+                gameState.path = [];
+                
+                if (pathLine) {
+                    pathLine.setLatLngs([]);
+                }
+                
+                updateUI();
+                showNotification('Reset Successful', 'Your daily stats have been reset.', 'success');
+            }
+        }
+
+        // Simulate Step Counting
+        function startStepSimulation() {
+            setInterval(() => {
+                if (gameState.isWalking) {
+                    const randomSteps = Math.floor(Math.random() * 5) + 1;
+                    gameState.steps += randomSteps;
+                    gameState.time++;
+                    
+                    // Check for gacha
+                    if (gameState.steps >= 1000 && gameState.steps % 1000 === 0) {
+                        gameState.gachaCount++;
+                        showNotification('Gacha Available!', 'You earned 1 new gacha! Open it now!', 'success');
+                    }
+                    
+                    // Update missions
+                    updateMissionProgress();
+                    
+                    // Update leaderboard
+                    updateLeaderboardPosition();
+                    
+                    updateUI();
+                }
+            }, 1000);
+        }
+
+        // Spin Gacha
+        function spinGacha() {
+            if (gameState.gachaCount <= 0) {
+                showNotification('No Gacha Available', 'Walk 1,000 steps to earn a gacha!', 'warning');
+                return;
+            }
+            
+            const gachaMachine = document.getElementById('gachaMachine');
+            gachaMachine.classList.add('spinning');
+            
+            setTimeout(() => {
+                gachaMachine.classList.remove('spinning');
+                
+                const randomItem = gachaItems[Math.floor(Math.random() * gachaItems.length)];
+                gameState.gachaCount--;
+                
+                const rarityColors = {
+                    common: '#ffffff',
+                    rare: '#00ffff',
+                    epic: '#ff00ff',
+                    legendary: '#ffff00'
+                };
+                
+                document.getElementById('gachaResult').innerHTML = `
+                    <div style="text-align: center;">
+                        <div style="font-size: 3rem; margin-bottom: 10px;">${randomItem.icon}</div>
+                        <div style="font-weight: 700; color: ${rarityColors[randomItem.rarity]}">
+                            ${randomItem.name}
+                        </div>
+                        <div style="font-size: 0.9rem; color: ${rarityColors[randomItem.rarity]}">
+                            ${randomItem.rarity.toUpperCase()}
+                        </div>
+                    </div>
+                `;
+                
+                updateMissionProgress();
+                updateUI();
+                showNotification('Gacha Success!', `You got ${randomItem.name} (${randomItem.rarity})!`, 'success');
+            }, 500);
+        }
+
+        // Update Mission Progress
+        function updateMissionProgress() {
+            // Mission 1: Walk 1000 steps
+            if (!gameState.missions.mission1.completed) {
+                gameState.missions.mission1.current = Math.min(gameState.steps, 1000);
+                document.getElementById('mission1Progress').textContent = gameState.missions.mission1.current;
+                
+                if (gameState.missions.mission1.current >= 1000) {
+                    completeMission('mission1', 50);
+                }
+            }
+            
+            // Mission 2: Open 3 gacha
+            if (!gameState.missions.mission2.completed) {
+                const gachaOpened = parseInt(document.getElementById('gachaCount').getAttribute('data-opened') || '0');
+                document.getElementById('mission2Progress').textContent = gachaOpened;
+                
+                if (gachaOpened >= 3) {
+                    completeMission('mission2', 100);
+                }
+            }
+        }
+
+        // Complete Mission
+        function completeMission(missionId, xpReward) {
+            if (!gameState.missions[missionId].completed) {
+                gameState.missions[missionId].completed = true;
+                gameState.xp += xpReward;
+                
+                // Check level up
+                const newLevel = Math.floor(gameState.xp / 200) + 1;
+                if (newLevel > gameState.level) {
+                    gameState.level = newLevel;
+                    showNotification('Level Up!', `Congratulations! You're now level ${gameState.level}!`, 'success');
+                }
+                
+                document.getElementById(missionId).classList.add('completed');
+                showNotification('Mission Complete!', `You earned +${xpReward} XP!`, 'success');
+            }
+        }
+
+        // Update Missions UI
+        function updateMissions() {
+            document.getElementById('mission1Progress').textContent = gameState.missions.mission1.current;
+            document.getElementById('mission2Progress').textContent = gameState.missions.mission2.current;
+            document.getElementById('mission3Progress').textContent = gameState.missions.mission3.current;
+            
+            if (gameState.missions.mission1.completed) {
+                document.getElementById('mission1').classList.add('completed');
+            }
+            if (gameState.missions.mission2.completed) {
+                document.getElementById('mission2').classList.add('completed');
+            }
+            if (gameState.missions.mission3.completed) {
+                document.getElementById('mission3').classList.add('completed');
+            }
+        }
+
+        // Update Leaderboard
+        function updateLeaderboard() {
+            const leaderboardList = document.getElementById('leaderboardList');
+            const data = [...leaderboardData[gameState.leaderboardType]];
+            
+            // Update user steps
+            const userIndex = data.findIndex(item => item.isUser);
+            if (userIndex !== -1) {
+                data[userIndex].steps = gameState.steps;
+            }
+            
+            // Sort by steps
+            data.sort((a, b) => b.steps - a.steps);
+            
+            // Generate HTML
+            leaderboardList.innerHTML = data.map((user, index) => {
+                const rankClass = index === 0 ? 'gold' : index === 1 ? 'silver' : index === 2 ? 'bronze' : '';
+                const isUser = user.isUser ? 'style="background: linear-gradient(135deg, rgba(0, 255, 255, 0.2), rgba(255, 0, 255, 0.2)); border-color: var(--neon-primary);"' : '';
+                
+                return `
+                    <li class="leaderboard-item" ${isUser}>
+                        <div class="rank-number ${rankClass}">${index + 1}</div>
+                        <div class="leaderboard-user">
+                            <div class="leaderboard-avatar">${user.avatar}</div>
+                            <div class="leaderboard-name">${user.name}</div>
+                        </div>
+                        <div class="leaderboard-steps">${user.steps.toLocaleString()}</div>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        // Update Leaderboard Position
+        function updateLeaderboardPosition() {
+            updateLeaderboard();
+        }
+
+        // Switch Leaderboard Tab
+        function switchLeaderboard(type) {
+            gameState.leaderboardType = type;
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            updateLeaderboard();
+        }
+
+        // Switch Bottom Navigation Tab
+        function switchTab(tab) {
+            // Update nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.nav-item').classList.add('active');
+            
+            // Handle tab actions
+            if (tab === 'gps') {
+                document.querySelector('.gps-section').scrollIntoView({ behavior: 'smooth' });
+            } else if (tab === 'avatar') {
+                document.querySelector('.avatar-section').scrollIntoView({ behavior: 'smooth' });
+            } else if (tab === 'invite') {
+                document.querySelector('.invite-section').scrollIntoView({ behavior: 'smooth' });
+            } else {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Handle Avatar Upload
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imageUrl = e.target.result;
+                    document.getElementById('userAvatarImg').src = imageUrl;
+                    
+                    // Update 3D avatar faces with uploaded image
+                    const avatarFaces = document.querySelectorAll('.avatar-face');
+                    avatarFaces.forEach(face => {
+                        face.style.backgroundImage = `url(${imageUrl})`;
+                        face.style.backgroundSize = 'cover';
+                        face.style.backgroundPosition = 'center';
+                        face.textContent = '';
+                    });
+                    
+                    showNotification('Avatar Updated', 'Your profile picture has been updated successfully!', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Send Invite
+        function sendInvite() {
+            const email = document.getElementById('inviteEmail').value;
+            if (email && validateEmail(email)) {
+                // Simulate sending invite
+                setTimeout(() => {
+                    showNotification('Invite Sent!', `Invitation sent to ${email}`, 'success');
+                    document.getElementById('inviteEmail').value = '';
+                    
+                    // Update mission progress
+                    if (!gameState.missions.mission3.completed) {
+                        gameState.missions.mission3.current = 1;
+                        completeMission('mission3', 75);
+                    }
+                }, 1000);
+            } else {
+                showNotification('Invalid Email', 'Please enter a valid email address', 'warning');
+            }
+        }
+
+        // Share via Link
+        function shareViaLink() {
+            const inviteLink = `https://walkandwin.app/invite?ref=${gameState.userName}`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Join me on Walk & Win Neon!',
+                    text: 'Let\'s walk together and earn amazing rewards!',
+                    url: inviteLink
+                });
+            } else {
+                // Fallback: copy to clipboard
+                navigator.clipboard.writeText(inviteLink).then(() => {
+                    showNotification('Link Copied!', 'Invite link copied to clipboard', 'success');
+                });
+            }
+        }
+
+        // Share via QR
+        function shareViaQR() {
+            showNotification('QR Code', 'QR code feature coming soon!', 'info');
+        }
+
+        // Share via Social
+        function shareViaSocial() {
+            const text = 'Join me on Walk & Win Neon! Let\'s walk together and earn amazing rewards!';
+            const url = 'https://walkandwin.app';
+            
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+        }
+
+        // Validate Email
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        // Show Notifications
+        function showNotifications() {
+            showNotification('Notifications', 'You have 3 new friend requests and 5 new achievements!', 'info');
+        }
+
+        // Show Notification Toast
+        function showNotification(title, message, type = 'success') {
+            const toast = document.getElementById('notificationToast');
+            const icon = document.getElementById('notificationIcon');
+            const titleEl = document.getElementById('notificationTitle');
+            const messageEl = document.getElementById('notificationMessage');
+            
+            // Set content
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+            
+            // Set icon and color
+            icon.className = 'notification-icon ' + type;
+            if (type === 'success') {
+                icon.innerHTML = '<i class="fas fa-check"></i>';
+            } else if (type === 'info') {
+                icon.innerHTML = '<i class="fas fa-info"></i>';
+            } else if (type === 'warning') {
+                icon.innerHTML = '<i class="fas fa-exclamation"></i>';
+            }
+            
+            // Show toast
+            toast.classList.add('show');
+            
+            // Hide after 4 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+
+        // Registration Functions
+        function showRegistrationModal() {
+            document.getElementById('registrationModal').classList.add('show');
+        }
+
+        function hideRegistrationModal() {
+            document.getElementById('registrationModal').classList.remove('show');
+        }
+
+        function showLoginModal() {
+            showNotification('Login', 'Login feature coming soon!', 'info');
+        }
+
+        // Handle Registration Form
+        document.getElementById('registrationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            const fullName = document.getElementById('fullName').value;
+            const username = document.getElementById('username').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const stepGoal = document.getElementById('stepGoal').value;
+            
+            // Update game state
+            gameState.userName = username;
+            gameState.email = email;
+            gameState.goal = parseInt(stepGoal);
+            
+            // Save state
+            saveGameState();
+            
+            // Hide modal
+            hideRegistrationModal();
+            
+            // Show app page
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('appPage').style.display = 'block';
+            
+            // Initialize map after showing app page
+            setTimeout(() => {
+                initializeMap();
+            }, 100);
+            
+            // Update UI
+            updateUI();
+            
+            // Show welcome notification
+            showNotification('Welcome to Walk & Win Neon!', `Hello ${username}! Your neon journey begins now!`, 'success');
+        });
+
+        // Hide loading screen after page loads
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                document.getElementById('loadingScreen').classList.add('hide');
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
